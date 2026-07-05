@@ -12,11 +12,10 @@ from scapy.all import sniff, IP, Ether, TCP
 # Configurações
 URL_SERVIDOR = os.getenv('LOG_SERVER_URL', 'http://seu_servidor_seguro.onion/receber_log.php')
 WHITELIST = ["127.0.0.1"]
-MAX_SYNS = 5  # Permite 5 tentativas antes de banir
-WINDOW_TIME = 2 # Segundos para a janela de detecção
+MAX_SYNS = 5 
+WINDOW_TIME = 2 
 
 log_queue = Queue()
-# Armazena tentativas: {ip: [tempo1, tempo2, ...]}
 syn_attempts = defaultdict(list)
 IP_BANNED = set()
 
@@ -32,14 +31,10 @@ def banir_ip(ip):
 def packet_callback(packet):
     if packet.haslayer(IP) and packet.haslayer(TCP):
         ip_src = packet[IP].src
-        
         if ip_src not in WHITELIST and packet[TCP].flags == 'S':
             now = time.time()
             syn_attempts[ip_src].append(now)
-            
-            # Limpa tentativas antigas
             syn_attempts[ip_src] = [t for t in syn_attempts[ip_src] if now - t < WINDOW_TIME]
-            
             if len(syn_attempts[ip_src]) > MAX_SYNS:
                 banir_ip(ip_src)
 
